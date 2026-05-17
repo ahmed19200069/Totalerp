@@ -1,0 +1,86 @@
+@model IEnumerable<TotalERP.Models.Productivity>
+@{ ViewData["Title"] = "Productivity Approvals"; }
+
+<div class="card">
+    <div class="card-header">Pending Team Productivity Entries</div>
+    <div class="card-body border-bottom pb-3">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <input type="text" id="q" class="form-control" style="max-width:280px"
+                   placeholder="Search employee or project..." oninput="filterTable()" />
+            <span class="text-muted small ms-auto" id="countLabel"></span>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0" id="mainTable">
+            <thead class="table-light">
+                <tr><th>Employee</th><th>Project</th><th>Date</th><th>Hours</th><th>Cost</th><th>Notes</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var e in Model)
+                {
+                    <tr>
+                        <td>@(e.User?.FullName ?? "-")</td>
+                        <td>@(e.Project?.Name ?? "-")</td>
+                        <td>@e.Date.ToString("dd MMM yyyy")</td>
+                        <td>@e.Hours h</td>
+                        <td>@e.Cost.ToString("N2")</td>
+                        <td class="text-muted small">@e.Description</td>
+                        <td>
+                            <form asp-action="Approve" asp-route-id="@e.Id" method="post" class="d-inline">
+                                <button class="btn btn-sm btn-success">Approve</button>
+                            </form>
+                            <button class="btn btn-sm btn-danger" data-bs-toggle="modal"
+                                    data-bs-target="#rejectModal" data-id="@e.Id">Reject</button>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-3">No pending entries.</td></tr>
+                }
+            </tbody>
+        </table>
+        <div id="noResults" class="d-none text-center text-muted py-4">No entries match your search.</div>
+    </div>
+</div>
+
+<!-- Reject Modal -->
+<div class="modal fade" id="rejectModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-action="Reject" method="post">
+            <input type="hidden" name="id" id="rejectId" />
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title">Reject Entry</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <label class="form-label">Reason</label>
+                    <textarea name="reason" class="form-control" required rows="3"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-danger">Reject</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    document.getElementById('rejectModal').addEventListener('show.bs.modal', function (e) {
+        document.getElementById('rejectId').value = e.relatedTarget.dataset.id;
+    });
+    function filterTable() {
+        const q    = document.getElementById('q').value.toLowerCase();
+        const rows = document.querySelectorAll('#mainTable tbody tr');
+        let n = 0;
+        rows.forEach(r => {
+            const show = !q || r.textContent.toLowerCase().includes(q);
+            r.style.display = show ? '' : 'none';
+            if (show) n++;
+        });
+        document.getElementById('noResults').classList.toggle('d-none', n > 0 || !q);
+        document.getElementById('countLabel').textContent = q ? `${n} result(s)` : '';
+    }
+</script>
+}

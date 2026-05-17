@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — TotalERP</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+    <a class="sidebar-brand" href="/">
+        <img src="~/Total_Logo_v1.svg" alt="TotalERP" />
+    </a>
+
+    <nav class="sidebar-nav">
+        @{
+            var ctrl   = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+            var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+        }
+
+        @{
+            bool isAdmin   = User.IsInRole("Admin");
+            bool isMgrPlus = User.IsInRole("Manager") || isAdmin;
+        }
+
+        <div class="sidebar-section">Main</div>
+        <a href="/" class="@(ctrl == "Home" ? "active" : "")">
+            <span class="nav-icon">&#9956;</span> Dashboard
+        </a>
+
+        @if (isAdmin)
+        {
+            <div class="sidebar-section">Human Resources</div>
+            <a href="/Jobs" class="@(ctrl == "Jobs" ? "active" : "")">
+                <span class="nav-icon">&#128188;</span> Jobs
+            </a>
+            <a href="/Departments" class="@(ctrl == "Departments" ? "active" : "")">
+                <span class="nav-icon">&#127970;</span> Departments
+            </a>
+            <a href="/Users" class="@(ctrl == "Users" ? "active" : "")">
+                <span class="nav-icon">&#128101;</span> Employees
+            </a>
+            <a href="/Vacations/Balances" class="@(ctrl == "Vacations" && action == "Balances" ? "active" : "")">
+                <span class="nav-icon">&#127774;</span> Vacation Balances
+            </a>
+        }
+
+        <div class="sidebar-section">Projects</div>
+        <a href="/Projects" class="@(ctrl == "Projects" ? "active" : "")">
+            <span class="nav-icon">&#128193;</span> Projects
+        </a>
+
+        <div class="sidebar-section">Productivity</div>
+        <a href="/Productivity/My" class="@(ctrl == "Productivity" && action == "My" ? "active" : "")">
+            <span class="nav-icon">&#9203;</span> My Productivity
+        </a>
+        @if (isMgrPlus)
+        {
+            <a href="/Productivity/Approvals" class="@(ctrl == "Productivity" && action == "Approvals" ? "active" : "")">
+                <span class="nav-icon">&#10003;</span> Approve Productivity
+            </a>
+        }
+
+        <div class="sidebar-section">Vacations</div>
+        <a href="/Vacations/My" class="@(ctrl == "Vacations" && action == "My" ? "active" : "")">
+            <span class="nav-icon">&#127966;</span> My Vacations
+        </a>
+        @if (isMgrPlus)
+        {
+            <a href="/Vacations/Approvals" class="@(ctrl == "Vacations" && action == "Approvals" ? "active" : "")">
+                <span class="nav-icon">&#10003;</span> Approve Vacations
+            </a>
+        }
+
+        <div class="sidebar-section">Finance</div>
+        <a href="/Payments" class="@(ctrl == "Payments" && action is "Index" or "Details" or "Create" ? "active" : "")">
+            <span class="nav-icon">&#128176;</span> Payment Permissions
+        </a>
+        @if (isMgrPlus)
+        {
+            <a href="/Payments/Approvals" class="@(ctrl == "Payments" && action == "Approvals" ? "active" : "")">
+                <span class="nav-icon">&#10003;</span> Approve Payments
+            </a>
+        }
+    </nav>
+</aside>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+        <span class="topbar-title">@(ViewData["Title"] ?? "TotalERP")</span>
+        <div class="topbar-user">
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                var name     = User.Identity.Name ?? "User";
+                var initials = name.Contains("@@") ? name.Split("@@")[0] : name;
+                initials = initials.Length >= 2 ? initials[..2].ToUpper() : initials.ToUpper();
+                <div class="user-badge">
+                    <div class="user-avatar">@initials</div>
+                    <div>
+                        <div class="fw-semibold" style="font-size:.82rem;line-height:1.1">
+                            @(name.Contains("@@") ? name.Split("@@")[0] : name)
+                        </div>
+                        <div style="font-size:.7rem;color:var(--text-muted)">
+                            @if (User.IsInRole("Admin"))         { <span>Administrator</span> }
+                            else if (User.IsInRole("Manager"))   { <span>Manager</span> }
+                            else                                  { <span>Employee</span> }
+                        </div>
+                    </div>
+                </div>
+                <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="/" method="post">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary" style="font-size:.8rem">Sign Out</button>
+                </form>
+            }
+        </div>
+    </header>
+
+    <!-- PAGE BODY -->
+    <main class="page-body">
+        @if (TempData["Success"] is string success)
+        {
+            <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+                &#10003; @success
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["Error"] is string error)
+        {
+            <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+                &#9888; @error
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @RenderBody()
+    </main>
+</div>
+
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

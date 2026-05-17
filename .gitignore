@@ -1,0 +1,22 @@
+## .NET
+bin/
+obj/
+publish/
+*.user
+*.suo
+.vs/
+
+## Sensitive config
+appsettings.Production.json
+ftp-upload.ps1
+
+## Uploads (user files)
+wwwroot/uploads/
+
+## Logs
+logs/
+*.log
+
+## OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,95 @@
+@model IEnumerable<TotalERP.Models.VacationRequest>
+@{ ViewData["Title"] = "Vacation Approvals"; }
+
+<div class="card">
+    <div class="card-header">Pending Vacation Requests</div>
+    <div class="card-body border-bottom pb-3">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <input type="text" id="q" class="form-control" style="max-width:280px"
+                   placeholder="Search employee..." oninput="filterTable()" />
+            <select id="filterType" class="form-select" style="max-width:160px" onchange="filterTable()">
+                <option value="">All Types</option>
+                <option value="annual">Annual</option>
+                <option value="casual">Casual</option>
+                <option value="sick">Sick</option>
+            </select>
+            <span class="text-muted small ms-auto" id="countLabel"></span>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0" id="mainTable">
+            <thead class="table-light">
+                <tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Reason</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr data-type="@r.Type.ToString().ToLower()">
+                        <td>@(r.User?.FullName ?? "-")</td>
+                        <td>@r.Type</td>
+                        <td>@r.StartDate.ToString("dd MMM yyyy")</td>
+                        <td>@r.EndDate.ToString("dd MMM yyyy")</td>
+                        <td>@r.Days</td>
+                        <td class="text-muted small">@r.Reason</td>
+                        <td>
+                            <form asp-action="Approve" asp-route-id="@r.Id" method="post" class="d-inline">
+                                <button class="btn btn-sm btn-success">Approve</button>
+                            </form>
+                            <button class="btn btn-sm btn-danger" data-bs-toggle="modal"
+                                    data-bs-target="#rejectModal" data-id="@r.Id">Reject</button>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-3">No pending requests.</td></tr>
+                }
+            </tbody>
+        </table>
+        <div id="noResults" class="d-none text-center text-muted py-4">No requests match your search.</div>
+    </div>
+</div>
+
+<div class="modal fade" id="rejectModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-action="Reject" method="post">
+            <input type="hidden" name="id" id="rejectId" />
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title">Reject Vacation Request</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <label class="form-label">Manager Note</label>
+                    <textarea name="note" class="form-control" rows="3" required></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-danger">Reject</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    document.getElementById('rejectModal').addEventListener('show.bs.modal', function (e) {
+        document.getElementById('rejectId').value = e.relatedTarget.dataset.id;
+    });
+    function filterTable() {
+        const q    = document.getElementById('q').value.toLowerCase();
+        const type = document.getElementById('filterType').value.toLowerCase();
+        const rows = document.querySelectorAll('#mainTable tbody tr');
+        let n = 0;
+        rows.forEach(r => {
+            const matchQ = !q    || r.textContent.toLowerCase().includes(q);
+            const matchT = !type || r.dataset.type === type;
+            const show   = matchQ && matchT;
+            r.style.display = show ? '' : 'none';
+            if (show) n++;
+        });
+        const active = q || type;
+        document.getElementById('noResults').classList.toggle('d-none', n > 0 || !active);
+        document.getElementById('countLabel').textContent = active ? `${n} result(s)` : '';
+    }
+</script>
+}

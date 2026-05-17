@@ -1,0 +1,106 @@
+@model TotalERP.Models.PaymentPermission
+@{ ViewData["Title"] = Model.PermissionNumber; }
+
+<div class="row g-3">
+    <div class="col-md-7">
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between">
+                <span>Permission Details</span>
+                <span class="fw-bold">@Model.PermissionNumber</span>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-4">Project</dt><dd class="col-sm-8">@(Model.Project?.Name ?? "-")</dd>
+                    <dt class="col-sm-4">Type</dt>
+                    <dd class="col-sm-8">
+                        @if (Model.Type == PaymentType.Expense)
+                        { <span class="badge bg-danger">صرف (Expense)</span> }
+                        else
+                        { <span class="badge bg-success">قبض (Receipt)</span> }
+                    </dd>
+                    <dt class="col-sm-4">Amount</dt><dd class="col-sm-8 fw-bold fs-5">@Model.Amount.ToString("N2")</dd>
+                    <dt class="col-sm-4">Date</dt><dd class="col-sm-8">@Model.Date.ToString("dd MMM yyyy")</dd>
+                    <dt class="col-sm-4">Status</dt>
+                    <dd class="col-sm-8">
+                        @{
+                            var cls = Model.Status == RequestStatus.Approved ? "badge-approved" :
+                                      Model.Status == RequestStatus.Rejected  ? "badge-rejected" : "badge-pending";
+                        }
+                        <span class="badge @cls fs-6">@Model.Status</span>
+                        @if (!string.IsNullOrEmpty(Model.RejectionReason))
+                        { <div class="text-danger small mt-1">@Model.RejectionReason</div> }
+                    </dd>
+                    <dt class="col-sm-4">Description</dt><dd class="col-sm-8">@Model.Description</dd>
+                    <dt class="col-sm-4">Created By</dt><dd class="col-sm-8">@(Model.CreatedBy?.FullName ?? "-")</dd>
+                    @if (Model.ApprovedBy is not null)
+                    {
+                        <dt class="col-sm-4">Approved By</dt>
+                        <dd class="col-sm-8">@Model.ApprovedBy.FullName — @Model.ApprovedAt?.ToString("dd MMM yyyy HH:mm")</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        <!-- Attachments — إيصالات الصرف والقبض -->
+        <div class="card mb-3">
+            <div class="card-header">Attachments — إيصالات الصرف والقبض</div>
+            <div class="card-body">
+                @if (Model.Attachments.Any())
+                {
+                    <ul class="list-group list-group-flush mb-3">
+                        @foreach (var a in Model.Attachments)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <a href="@Url.Content("~/" + a.FilePath)" target="_blank">@a.OriginalFileName</a>
+                                    <span class="text-muted small ms-2">(@((a.FileSize / 1024.0).ToString("N0")) KB)</span>
+                                    <div class="text-muted small">Uploaded by @(a.UploadedBy?.FullName) — @a.UploadedAt.ToString("dd MMM HH:mm")</div>
+                                </div>
+                                <form asp-action="DeleteAttachment" method="post" class="d-inline"
+                                      onsubmit="return confirm('Delete this attachment?')">
+                                    <input type="hidden" name="attachmentId" value="@a.Id" />
+                                    <input type="hidden" name="permissionId" value="@Model.Id" />
+                                    <button class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="text-muted">No attachments yet.</p>
+                }
+
+                <form asp-action="UploadAttachment" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+                    <div class="input-group">
+                        <input type="file" name="file" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx" required />
+                        <button type="submit" class="btn btn-outline-primary">Upload</button>
+                    </div>
+                    <div class="form-text">Allowed: PDF, PNG, JPG, DOCX, XLSX (max 10 MB)</div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Status == RequestStatus.Pending && (User.IsInRole("Manager") || User.IsInRole("Admin")))
+    {
+        <div class="col-md-5">
+            <div class="card border-warning">
+                <div class="card-header text-warning">Pending Approval</div>
+                <div class="card-body">
+                    <form asp-action="Approve" asp-route-id="@Model.Id" method="post" class="mb-3">
+                        <button type="submit" class="btn btn-success w-100">Approve Permission</button>
+                    </form>
+                    <form asp-action="Reject" method="post">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <div class="mb-2">
+                            <label class="form-label">Rejection Reason</label>
+                            <textarea name="reason" class="form-control" rows="3" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-danger w-100">Reject</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+</div>

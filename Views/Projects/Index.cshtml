@@ -1,0 +1,92 @@
+@model IEnumerable<TotalERP.Models.Project>
+@{ ViewData["Title"] = "Projects"; }
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span>All Projects</span>
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-action="Create" class="btn btn-primary btn-sm">+ New Project</a>
+        }
+    </div>
+    <div class="card-body border-bottom pb-3">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <input type="text" id="q" class="form-control" style="max-width:280px"
+                   placeholder="Search project or department..." oninput="filterTable()" />
+            <select id="filterStatus" class="form-select" style="max-width:160px" onchange="filterTable()">
+                <option value="">All Statuses</option>
+                <option value="active">Active</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+            </select>
+            <select id="filterDept" class="form-select" style="max-width:180px" onchange="filterTable()">
+                <option value="">All Departments</option>
+                @foreach (var dept in Model.Where(p => p.Department != null).Select(p => p.Department!.Name).Distinct().OrderBy(n => n))
+                {
+                    <option value="@dept.ToLower()">@dept</option>
+                }
+            </select>
+            <span class="text-muted small ms-auto" id="countLabel"></span>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0" id="mainTable">
+            <thead class="table-light">
+                <tr><th>Name</th><th>Department</th><th>Start</th><th>End</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    <tr data-status="@p.Status.ToString().ToLower()"
+                        data-dept="@(p.Department?.Name.ToLower() ?? "")">
+                        <td><a asp-action="Details" asp-route-id="@p.Id">@p.Name</a></td>
+                        <td>@(p.Department?.Name ?? "-")</td>
+                        <td>@p.StartDate.ToString("dd MMM yyyy")</td>
+                        <td>@(p.EndDate?.ToString("dd MMM yyyy") ?? "-")</td>
+                        <td>
+                            @{
+                                var cls = p.Status == ProjectStatus.Active ? "badge-approved" :
+                                          p.Status == ProjectStatus.Completed ? "badge-pending" : "badge-rejected";
+                            }
+                            <span class="badge @cls">@p.Status</span>
+                        </td>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary">Details</a>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div id="noResults" class="d-none text-center text-muted py-4">No projects match your search.</div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function filterTable() {
+    const q      = document.getElementById('q').value.toLowerCase();
+    const status = document.getElementById('filterStatus').value.toLowerCase();
+    const dept   = document.getElementById('filterDept').value.toLowerCase();
+    const rows   = document.querySelectorAll('#mainTable tbody tr');
+    let n = 0;
+    rows.forEach(r => {
+        const text      = r.textContent.toLowerCase();
+        const rowStatus = r.dataset.status || '';
+        const rowDept   = r.dataset.dept   || '';
+        const matchQ    = !q      || text.includes(q);
+        const matchS    = !status || rowStatus === status;
+        const matchD    = !dept   || rowDept   === dept;
+        const show      = matchQ && matchS && matchD;
+        r.style.display = show ? '' : 'none';
+        if (show) n++;
+    });
+    const active = q || status || dept;
+    document.getElementById('noResults').classList.toggle('d-none', n > 0 || !active);
+    document.getElementById('countLabel').textContent = active ? `${n} result(s)` : '';
+}
+</script>
+}

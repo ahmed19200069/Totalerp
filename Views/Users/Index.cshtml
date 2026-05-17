@@ -1,0 +1,96 @@
+@model IEnumerable<ApplicationUser>
+@{ ViewData["Title"] = "Employees"; }
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span>All Employees</span>
+        <a asp-action="Create" class="btn btn-primary btn-sm">+ New Employee</a>
+    </div>
+    <div class="card-body border-bottom pb-3">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <input type="text" id="q" class="form-control" style="max-width:280px"
+                   placeholder="Search name or email..." oninput="filterTable()" />
+            <select id="filterDept" class="form-select" style="max-width:180px" onchange="filterTable()">
+                <option value="">All Departments</option>
+                @foreach (var dept in Model.Where(u => u.Department != null).Select(u => u.Department!.Name).Distinct().OrderBy(n => n))
+                {
+                    <option value="@dept">@dept</option>
+                }
+            </select>
+            <select id="filterStatus" class="form-select" style="max-width:140px" onchange="filterTable()">
+                <option value="">All Status</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+            </select>
+            <span class="text-muted small ms-auto" id="countLabel"></span>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0" id="mainTable">
+            <thead class="table-light">
+                <tr>
+                    <th>Name</th><th>Email</th><th>Department</th><th>Job</th>
+                    <th>Manager</th><th>Rate/hr</th><th>Status</th><th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    <tr class="@(u.IsActive ? "" : "table-secondary text-muted")"
+                        data-status="@(u.IsActive ? "active" : "inactive")"
+                        data-dept="@(u.Department?.Name ?? "")">
+                        <td>@u.FullName</td>
+                        <td>@u.Email</td>
+                        <td>@(u.Department?.Name ?? "-")</td>
+                        <td>@(u.Job?.Name ?? "-")</td>
+                        <td>@(u.Manager?.FullName ?? "-")</td>
+                        <td>@u.HourlyRate.ToString("N2")</td>
+                        <td>
+                            @if (u.IsActive)
+                            { <span class="badge badge-approved">Active</span> }
+                            else
+                            { <span class="badge badge-rejected">Inactive</span> }
+                        </td>
+                        <td>
+                            <a asp-action="Edit" asp-route-id="@u.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                            @if (u.IsActive)
+                            {
+                                <form asp-action="Deactivate" asp-route-id="@u.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Deactivate this employee?')">
+                                    <button class="btn btn-sm btn-outline-danger">Deactivate</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div id="noResults" class="d-none text-center text-muted py-4">No employees match your search.</div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function filterTable() {
+    const q      = document.getElementById('q').value.toLowerCase();
+    const dept   = document.getElementById('filterDept').value.toLowerCase();
+    const status = document.getElementById('filterStatus').value.toLowerCase();
+    const rows   = document.querySelectorAll('#mainTable tbody tr');
+    let n = 0;
+    rows.forEach(r => {
+        const text      = r.textContent.toLowerCase();
+        const rowStatus = r.dataset.status || '';
+        const rowDept   = r.dataset.dept.toLowerCase();
+        const matchQ    = !q      || text.includes(q);
+        const matchD    = !dept   || rowDept === dept;
+        const matchS    = !status || rowStatus === status;
+        const show      = matchQ && matchD && matchS;
+        r.style.display = show ? '' : 'none';
+        if (show) n++;
+    });
+    const active = q || dept || status;
+    document.getElementById('noResults').classList.toggle('d-none', n > 0 || !active);
+    document.getElementById('countLabel').textContent = active ? `${n} result(s)` : '';
+}
+</script>
+}

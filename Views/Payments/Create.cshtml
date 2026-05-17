@@ -1,0 +1,104 @@
+@model TotalERP.Models.PaymentPermission
+@{ ViewData["Title"] = "New Payment Permission"; }
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">New Payment Permission — إذن دفع جديد</div>
+            <div class="card-body">
+                <form asp-action="Create" method="post" enctype="multipart/form-data">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Project</label>
+                            <select name="ProjectId" asp-items="ViewBag.Projects" class="form-select" required>
+                                <option value="">-- Select Project --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Type — النوع</label>
+                            <select name="Type" asp-items="ViewBag.Types" class="form-select"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Amount" class="form-label"></label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input asp-for="Amount" class="form-control" type="number" step="0.01" min="0.01" required />
+                            </div>
+                            <span asp-validation-for="Amount" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Date" class="form-label"></label>
+                            <input asp-for="Date" class="form-control" type="date" />
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Description" class="form-label"></label>
+                            <textarea asp-for="Description" class="form-control" rows="3"
+                                      placeholder="Describe the payment purpose..." required></textarea>
+                            <span asp-validation-for="Description" class="text-danger small"></span>
+                        </div>
+
+                        <!-- FILE UPLOAD -->
+                        <div class="col-12">
+                            <label class="form-label">Attachments — إيصالات (optional)</label>
+                            <div class="upload-zone" id="uploadZone">
+                                <div class="upload-icon">&#128206;</div>
+                                <div class="fw-semibold text-muted mb-1">Drag & drop files here, or click to browse</div>
+                                <div class="small text-muted">PDF, PNG, JPG, DOCX, XLSX — max 10 MB each</div>
+                                <input type="file" name="attachments" id="fileInput" multiple
+                                       accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx"
+                                       class="d-none" />
+                            </div>
+                            <div id="fileList" class="mt-2"></div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-4">
+                            &#10003; Create Permission
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+const zone = document.getElementById('uploadZone');
+const input = document.getElementById('fileInput');
+const list  = document.getElementById('fileList');
+
+zone.addEventListener('click', () => input.click());
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    const dt = new DataTransfer();
+    [...(input.files||[]), ...e.dataTransfer.files].forEach(f => dt.items.add(f));
+    input.files = dt.files;
+    renderList();
+});
+input.addEventListener('change', renderList);
+
+function renderList() {
+    list.innerHTML = [...input.files].map((f,i) =>
+        `<div class="d-flex align-items-center gap-2 py-1 border-bottom small">
+            <span class="text-primary">&#128206;</span>
+            <span class="flex-grow-1">${f.name}</span>
+            <span class="text-muted">${(f.size/1024).toFixed(0)} KB</span>
+            <button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="removeFile(${i})">&#10005;</button>
+         </div>`
+    ).join('');
+}
+
+function removeFile(idx) {
+    const dt = new DataTransfer();
+    [...input.files].filter((_,i) => i !== idx).forEach(f => dt.items.add(f));
+    input.files = dt.files;
+    renderList();
+}
+</script>
+}

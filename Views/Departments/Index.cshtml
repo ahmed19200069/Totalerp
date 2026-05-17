@@ -1,0 +1,70 @@
+@model IEnumerable<TotalERP.Models.Department>
+@{ ViewData["Title"] = "Departments"; }
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span>All Departments</span>
+        <a asp-action="Create" class="btn btn-primary btn-sm">+ New Department</a>
+    </div>
+    <div class="card-body border-bottom pb-3">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <input type="text" id="q" class="form-control" style="max-width:280px"
+                   placeholder="Search name or description..." oninput="filterTable()" />
+            <select id="filterManager" class="form-select" style="max-width:200px" onchange="filterTable()">
+                <option value="">All Managers</option>
+                @foreach (var d in Model.Where(x => x.Manager != null).Select(x => x.Manager!.FullName).Distinct().OrderBy(n => n))
+                {
+                    <option value="@d">@d</option>
+                }
+            </select>
+            <span class="text-muted small ms-auto" id="countLabel"></span>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0" id="mainTable">
+            <thead class="table-light">
+                <tr><th>#</th><th>Name</th><th>Description</th><th>Manager</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var d in Model)
+                {
+                    <tr>
+                        <td>@d.Id</td>
+                        <td>@d.Name</td>
+                        <td class="text-muted">@d.Description</td>
+                        <td>@(d.Manager?.FullName ?? "-")</td>
+                        <td>
+                            <a asp-action="Edit" asp-route-id="@d.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                            <form asp-action="Delete" asp-route-id="@d.Id" method="post" class="d-inline"
+                                  onsubmit="return confirm('Delete this department?')">
+                                <button class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div id="noResults" class="d-none text-center text-muted py-4">No departments match your search.</div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function filterTable() {
+    const q       = document.getElementById('q').value.toLowerCase();
+    const manager = document.getElementById('filterManager').value.toLowerCase();
+    const rows    = document.querySelectorAll('#mainTable tbody tr');
+    let n = 0;
+    rows.forEach(r => {
+        const text    = r.textContent.toLowerCase();
+        const matchQ  = !q       || text.includes(q);
+        const matchM  = !manager || text.includes(manager);
+        const show    = matchQ && matchM;
+        r.style.display = show ? '' : 'none';
+        if (show) n++;
+    });
+    document.getElementById('noResults').classList.toggle('d-none', n > 0 || (!q && !manager));
+    document.getElementById('countLabel').textContent = (q || manager) ? `${n} result(s)` : '';
+}
+</script>
+}

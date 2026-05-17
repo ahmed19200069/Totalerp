@@ -1,0 +1,50 @@
+@model IEnumerable<TotalERP.Models.Job>
+@{ ViewData["Title"] = "Jobs"; }
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>All Jobs <span class="badge bg-secondary ms-1" id="totalCount">@Model.Count()</span></span>
+        <a asp-action="Create" class="btn btn-primary btn-sm">+ New Job</a>
+    </div>
+    <div class="search-bar">
+        <input type="text" id="q" class="form-control" style="max-width:300px"
+               placeholder="Search by name or description..." oninput="filterTable()" autofocus />
+        <span class="text-muted small ms-auto" id="countLabel"></span>
+    </div>
+    <div class="card-body p-0">
+        <table class="table mb-0" id="mainTable">
+            <thead><tr><th>#</th><th>Name</th><th>Description</th><th style="width:130px">Actions</th></tr></thead>
+            <tbody>
+                @foreach (var job in Model)
+                {
+                    <tr>
+                        <td class="text-muted small">@job.Id</td>
+                        <td class="fw-semibold">@job.Name</td>
+                        <td class="text-muted">@job.Description</td>
+                        <td>
+                            <a asp-action="Edit" asp-route-id="@job.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                            <form asp-action="Delete" asp-route-id="@job.Id" method="post" class="d-inline"
+                                  onsubmit="return confirm('Delete this job?')">
+                                <button class="btn btn-sm btn-outline-danger">Del</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div id="noResults" class="text-center text-muted py-4 d-none">No jobs match your search.</div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function filterTable() {
+    const q = document.getElementById('q').value.toLowerCase();
+    const rows = document.querySelectorAll('#mainTable tbody tr');
+    let n = 0;
+    rows.forEach(r => { const m = r.textContent.toLowerCase().includes(q); r.style.display = m?'':'none'; if(m)n++; });
+    document.getElementById('noResults').classList.toggle('d-none', n > 0 || !q);
+    document.getElementById('countLabel').textContent = q ? `${n} result(s)` : '';
+}
+</script>
+}

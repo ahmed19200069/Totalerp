@@ -1,0 +1,90 @@
+@model IEnumerable<TotalERP.Models.PaymentPermission>
+@{ ViewData["Title"] = "Payment Permissions - أذونات الدفع"; }
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span>Payment Permissions — أذونات الدفع</span>
+        <a asp-action="Create" class="btn btn-primary btn-sm">+ New Permission</a>
+    </div>
+    <div class="card-body border-bottom pb-3">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <input type="text" id="q" class="form-control" style="max-width:260px"
+                   placeholder="Search number or project..." oninput="filterTable()" />
+            <select id="filterType" class="form-select" style="max-width:160px" onchange="filterTable()">
+                <option value="">All Types</option>
+                <option value="expense">صرف Expense</option>
+                <option value="receipt">قبض Receipt</option>
+            </select>
+            <select id="filterStatus" class="form-select" style="max-width:150px" onchange="filterTable()">
+                <option value="">All Statuses</option>
+                <option value="pending">Pending</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+            </select>
+            <span class="text-muted small ms-auto" id="countLabel"></span>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0" id="mainTable">
+            <thead class="table-light">
+                <tr><th>Number</th><th>Project</th><th>Type</th><th>Amount</th><th>Date</th><th>Status</th><th>Attachments</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var pp in Model)
+                {
+                    <tr data-type="@(pp.Type == PaymentType.Expense ? "expense" : "receipt")"
+                        data-status="@pp.Status.ToString().ToLower()">
+                        <td class="fw-semibold">@pp.PermissionNumber</td>
+                        <td>@(pp.Project?.Name ?? "-")</td>
+                        <td>
+                            @if (pp.Type == PaymentType.Expense)
+                            { <span class="badge bg-danger">صرف Expense</span> }
+                            else
+                            { <span class="badge bg-success">قبض Receipt</span> }
+                        </td>
+                        <td>@pp.Amount.ToString("N2")</td>
+                        <td>@pp.Date.ToString("dd MMM yyyy")</td>
+                        <td>
+                            @{
+                                var cls = pp.Status == RequestStatus.Approved ? "badge-approved" :
+                                          pp.Status == RequestStatus.Rejected  ? "badge-rejected" : "badge-pending";
+                            }
+                            <span class="badge @cls">@pp.Status</span>
+                        </td>
+                        <td>@pp.Attachments.Count file(s)</td>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@pp.Id" class="btn btn-sm btn-outline-primary">View</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div id="noResults" class="d-none text-center text-muted py-4">No payment permissions match your search.</div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function filterTable() {
+    const q      = document.getElementById('q').value.toLowerCase();
+    const type   = document.getElementById('filterType').value.toLowerCase();
+    const status = document.getElementById('filterStatus').value.toLowerCase();
+    const rows   = document.querySelectorAll('#mainTable tbody tr');
+    let n = 0;
+    rows.forEach(r => {
+        const text      = r.textContent.toLowerCase();
+        const rowType   = r.dataset.type   || '';
+        const rowStatus = r.dataset.status || '';
+        const matchQ    = !q      || text.includes(q);
+        const matchT    = !type   || rowType   === type;
+        const matchS    = !status || rowStatus === status;
+        const show      = matchQ && matchT && matchS;
+        r.style.display = show ? '' : 'none';
+        if (show) n++;
+    });
+    const active = q || type || status;
+    document.getElementById('noResults').classList.toggle('d-none', n > 0 || !active);
+    document.getElementById('countLabel').textContent = active ? `${n} result(s)` : '';
+}
+</script>
+}

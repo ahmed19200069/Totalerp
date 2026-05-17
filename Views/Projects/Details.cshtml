@@ -1,0 +1,107 @@
+@model TotalERP.Models.Project
+@{ ViewData["Title"] = Model.Name; }
+
+<div class="row g-3">
+    <div class="col-md-8">
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between">
+                <span>Project Details</span>
+                @if (User.IsInRole("Admin"))
+                {
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                }
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-3">Department</dt><dd class="col-sm-9">@(Model.Department?.Name ?? "-")</dd>
+                    <dt class="col-sm-3">Start Date</dt><dd class="col-sm-9">@Model.StartDate.ToString("dd MMM yyyy")</dd>
+                    <dt class="col-sm-3">End Date</dt><dd class="col-sm-9">@(Model.EndDate?.ToString("dd MMM yyyy") ?? "Ongoing")</dd>
+                    <dt class="col-sm-3">Status</dt><dd class="col-sm-9">@Model.Status</dd>
+                    <dt class="col-sm-3">Budget</dt><dd class="col-sm-9">@(Model.Budget.HasValue ? Model.Budget.Value.ToString("N2") : "N/A")</dd>
+                    <dt class="col-sm-3">Description</dt><dd class="col-sm-9">@(Model.Description ?? "-")</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between">
+                <span>Productivity Log</span>
+                <span class="badge bg-secondary">Total Cost: @ViewBag.TotalCost.ToString("N2")</span>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light">
+                        <tr><th>Date</th><th>Employee</th><th>Hours</th><th>Cost</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var e in ViewBag.Productivities)
+                        {
+                            <tr>
+                                <td>@e.Date.ToString("dd MMM")</td>
+                                <td>@e.User?.FullName</td>
+                                <td>@e.Hours h</td>
+                                <td>@e.Cost.ToString("N2")</td>
+                            </tr>
+                        }
+                        @if ((ViewBag.Productivities as IEnumerable<dynamic>)?.Any() != true)
+                        {
+                            <tr><td colspan="4" class="text-center text-muted">No approved entries yet.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header d-flex justify-content-between">
+                <span>Payment Permissions - أذونات الدفع</span>
+                <a asp-controller="Payments" asp-action="Create" class="btn btn-sm btn-outline-primary">+ Add Permission</a>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light">
+                        <tr><th>Number</th><th>Type</th><th>Amount</th><th>Date</th><th>Status</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var pp in ViewBag.Payments)
+                        {
+                            <tr>
+                                <td>@pp.PermissionNumber</td>
+                                <td>@(pp.Type == PaymentType.Expense ? "صرف" : "قبض")</td>
+                                <td>@pp.Amount.ToString("N2")</td>
+                                <td>@pp.Date.ToString("dd MMM")</td>
+                                <td>
+                                    @{
+                                        var cls = pp.Status.ToString() == "Approved" ? "badge-approved" :
+                                                  pp.Status.ToString() == "Rejected" ? "badge-rejected" : "badge-pending";
+                                    }
+                                    <span class="badge @cls">@pp.Status</span>
+                                </td>
+                                <td><a asp-controller="Payments" asp-action="Details" asp-route-id="@pp.Id" class="btn btn-sm btn-outline-secondary">View</a></td>
+                            </tr>
+                        }
+                        @if ((ViewBag.Payments as IEnumerable<dynamic>)?.Any() != true)
+                        {
+                            <tr><td colspan="6" class="text-center text-muted">No payment permissions yet.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card success p-3 mb-3">
+            <div class="text-muted small">Total Project Cost</div>
+            <div class="fs-3 fw-bold text-success">@ViewBag.TotalCost.ToString("N2")</div>
+            <div class="small text-muted">(Approved Productivity)</div>
+        </div>
+        @if (Model.Budget.HasValue)
+        {
+            <div class="card stat-card warning p-3">
+                <div class="text-muted small">Budget Remaining</div>
+                @{ var rem = Model.Budget.Value - (decimal)ViewBag.TotalCost; }
+                <div class="fs-3 fw-bold @(rem >= 0 ? "text-success" : "text-danger")">@rem.ToString("N2")</div>
+            </div>
+        }
+    </div>
+</div>
